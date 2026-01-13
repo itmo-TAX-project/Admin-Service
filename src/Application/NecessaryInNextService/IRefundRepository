@@ -1,0 +1,16 @@
+﻿using Application.DTO;
+using Application.DTO.Enums;
+
+namespace Application.Repositories;
+
+public interface IRefundRepository
+{
+    Task<long> CreateRefundRequestAsync(RefundRequestDto refundRequest, CancellationToken cancellationToken);
+
+    Task<RefundRequestDto?> GetRefundRequestAsync(long refundRequestId, CancellationToken cancellationToken);
+
+    Task ChangeRefundRequestStatusAsync(
+        long refundRequestId,
+        RefundRequestStatus refundRequestStatus,
+        CancellationToken cancellationToken);
+}

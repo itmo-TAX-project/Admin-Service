@@ -1,0 +1,14 @@
+﻿using Application.DTO;
+
+namespace Application.Services.Interfaces;
+
+public interface IRefundService
+{
+    Task<long> CreateRefundRequestAsync(RefundRequestDto refundRequest, CancellationToken cancellationToken);
+
+    Task<RefundRequestDto?> GetRefundRequestAsync(long refundRequestId, CancellationToken cancellationToken);
+
+    Task ApproveRefundAsync(long refundRequestId, CancellationToken cancellationToken);
+
+    Task RejectRefundAsync(long refundRequestId, CancellationToken cancellationToken);
+}

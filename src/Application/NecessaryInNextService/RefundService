@@ -1,0 +1,87 @@
+﻿using Application.DTO;
+using Application.DTO.Enums;
+using Application.Repositories;
+using Application.Services.Interfaces;
+using System.Transactions;
+
+namespace Application.Services;
+
+public class RefundService : IRefundService
+{
+    private readonly IRefundRepository _refundRepository;
+
+    public RefundService(IRefundRepository refundRepository)
+    {
+        _refundRepository = refundRepository;
+    }
+
+    public async Task<long> CreateRefundRequestAsync(
+        RefundRequestDto refundRequest,
+        CancellationToken cancellationToken)
+    {
+        long refundRequestId = await _refundRepository.CreateRefundRequestAsync(refundRequest, cancellationToken);
+
+        return refundRequestId;
+    }
+
+    public async Task<RefundRequestDto?> GetRefundRequestAsync(
+        long refundRequestId,
+        CancellationToken cancellationToken)
+    {
+        RefundRequestDto? refundRequest = await _refundRepository.GetRefundRequestAsync(
+            refundRequestId,
+            cancellationToken);
+
+        return refundRequest;
+    }
+
+    public async Task ApproveRefundAsync(long refundRequestId, CancellationToken cancellationToken)
+    {
+        await ChangeRefundStatusAsync(refundRequestId, RefundRequestStatus.Approved, cancellationToken);
+    }
+
+    public async Task RejectRefundAsync(long refundRequestId, CancellationToken cancellationToken)
+    {
+        await ChangeRefundStatusAsync(refundRequestId, RefundRequestStatus.Rejected, cancellationToken);
+    }
+
+    private static TransactionScope CreateTransactionScope()
+    {
+        return new TransactionScope(
+            TransactionScopeOption.Required,
+            new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+            TransactionScopeAsyncFlowOption.Enabled);
+    }
+
+    private async Task ChangeRefundStatusAsync(
+        long refundRequestId,
+        RefundRequestStatus refundRequestStatus,
+        CancellationToken cancellationToken)
+    {
+        TransactionScope transaction = CreateTransactionScope();
+
+        await CheckRefundStatusAsync(refundRequestId, cancellationToken);
+
+        await _refundRepository.ChangeRefundRequestStatusAsync(
+            refundRequestId,
+            refundRequestStatus,
+            cancellationToken);
+
+        transaction.Complete();
+    }
+
+    private async Task CheckRefundStatusAsync(long refundRequestId, CancellationToken cancellationToken)
+    {
+        RefundRequestDto? request = await _refundRepository.GetRefundRequestAsync(refundRequestId, cancellationToken);
+
+        if (request == null)
+        {
+            throw new Exception("Refund request not found");
+        }
+
+        if (request.RefundRequestStatus != RefundRequestStatus.Pending)
+        {
+            throw new Exception("Refund request status is already resolved");
+        }
+    }
+}
