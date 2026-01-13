@@ -38,7 +38,7 @@ public class AdminService : IAdminService
             AccountId = admin.AccountId,
         };
 
-        var kafkaMessage = new KafkaProducerMessage<long, AdminCreatedMessage>(1, message);
+        var kafkaMessage = new KafkaProducerMessage<long, AdminCreatedMessage>(adminId, message);
 
         await _kafkaMessageProducer.ProduceAsync(kafkaMessage, cancellationToken);
 
