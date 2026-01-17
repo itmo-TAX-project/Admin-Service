@@ -21,7 +21,7 @@ public class BanService : IBanService
 
     public async Task BanAccountAsync(BanDto ban, CancellationToken cancellationToken)
     {
-        TransactionScope transaction = CreateTransactionScope();
+        using TransactionScope transaction = CreateTransactionScope();
 
         await ValidateAdminAsync(ban.CreatedByAdminId, cancellationToken);
 
@@ -39,7 +39,7 @@ public class BanService : IBanService
 
     public async Task UnbanAccountAsync(BanDto ban, CancellationToken cancellationToken)
     {
-        TransactionScope transaction = CreateTransactionScope();
+        using TransactionScope transaction = CreateTransactionScope();
 
         await ValidateAdminAsync(ban.CreatedByAdminId, cancellationToken);
 

@@ -20,7 +20,7 @@ public class AdminService : IAdminService
 
     public async Task<long> CreateAdminAsync(AdminDto admin, CancellationToken cancellationToken)
     {
-        TransactionScope transaction = CreateTransactionScope();
+        using TransactionScope transaction = CreateTransactionScope();
 
         AdminDto? isAdminExists = await _adminRepository.GetByAccountIdAsync(admin.AccountId, cancellationToken);
 
@@ -39,7 +39,6 @@ public class AdminService : IAdminService
         await _adminProducer.ProduceAsync(message, cancellationToken);
 
         transaction.Complete();
-        transaction.Dispose();
 
         return adminId;
     }
