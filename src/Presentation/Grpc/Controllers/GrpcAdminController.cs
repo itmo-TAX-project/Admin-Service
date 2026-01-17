@@ -3,15 +3,15 @@ using Application.Services.Interfaces;
 using Grpc.Core;
 using Presentation.Grpc.Mappers;
 
-namespace Presentation.Grpc.Services;
+namespace Presentation.Grpc.Controllers;
 
-public class GrpcAdminService : AdminService.AdminServiceBase
+public class GrpcAdminController : AdminService.AdminServiceBase
 {
     private readonly IBanService _banService;
 
     private readonly IRefundService _refundService;
 
-    public GrpcAdminService(IBanService banService, IRefundService refundService)
+    public GrpcAdminController(IBanService banService, IRefundService refundService)
     {
         _banService = banService;
         _refundService = refundService;
@@ -31,17 +31,10 @@ public class GrpcAdminService : AdminService.AdminServiceBase
         return new UnbanAccountResponse();
     }
 
-    public override async Task<ApproveRefundResponse> ApproveRefund(ApproveRefundRequest request, ServerCallContext context)
+    public override async Task<MakeRefundResponse> MakeRefund(MakeRefundRequest request, ServerCallContext context)
     {
-        await _refundService.ApproveRefundAsync(request.ToDto(), context.CancellationToken);
+        await _refundService.MakeRefundAsync(request.ToDto(), context.CancellationToken);
 
-        return new ApproveRefundResponse();
-    }
-
-    public override async Task<RejectRefundResponse> RejectRefund(RejectRefundRequest request, ServerCallContext context)
-    {
-        await _refundService.RejectRefundAsync(request.ToDto(), context.CancellationToken);
-
-        return new RejectRefundResponse();
+        return new MakeRefundResponse();
     }
 }

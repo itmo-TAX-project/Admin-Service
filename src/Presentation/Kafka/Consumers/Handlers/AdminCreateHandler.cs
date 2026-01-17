@@ -2,10 +2,11 @@
 using Application.Kafka.Consumers.MessageValues;
 using Application.Services.Interfaces;
 using Itmo.Dev.Platform.Kafka.Consumer;
+using Presentation.Kafka.Consumers.Keys;
 
-namespace Application.Kafka.Consumers.Handlers;
+namespace Presentation.Kafka.Consumers.Handlers;
 
-public class AdminCreateHandler : IKafkaInboxHandler<long, AdminCreateMessage>
+public class AdminCreateHandler : IKafkaInboxHandler<AdminCreateMessageKey, AdminCreateMessage>
 {
     private readonly IAdminService _adminService;
 
@@ -15,10 +16,10 @@ public class AdminCreateHandler : IKafkaInboxHandler<long, AdminCreateMessage>
     }
 
     public async ValueTask HandleAsync(
-        IEnumerable<IKafkaInboxMessage<long, AdminCreateMessage>> messages,
+        IEnumerable<IKafkaInboxMessage<AdminCreateMessageKey, AdminCreateMessage>> messages,
         CancellationToken cancellationToken)
     {
-        foreach (IKafkaInboxMessage<long, AdminCreateMessage> message in messages)
+        foreach (IKafkaInboxMessage<AdminCreateMessageKey, AdminCreateMessage> message in messages)
         {
             AdminCreateMessage value = message.Value;
             var adminDto = new AdminDto()

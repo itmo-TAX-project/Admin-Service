@@ -1,9 +1,8 @@
 ﻿using Application.DTO;
-using Application.Kafka.Producers.MessageValues;
+using Application.Ports.ProducersPorts;
+using Application.Ports.ProducersPorts.Events;
 using Application.Repositories;
 using Application.Services.Interfaces;
-using Itmo.Dev.Platform.Kafka.Extensions;
-using Itmo.Dev.Platform.Kafka.Producer;
 using System.Transactions;
 
 namespace Application.Services;
@@ -11,12 +10,12 @@ namespace Application.Services;
 public class AdminService : IAdminService
 {
     private readonly IAdminRepository _adminRepository;
-    private readonly IKafkaMessageProducer<long, AdminCreatedMessage> _kafkaMessageProducer;
+    private readonly IAdminProducer _adminProducer;
 
-    public AdminService(IAdminRepository adminRepository, IKafkaMessageProducer<long, AdminCreatedMessage> kafkaMessageProducer)
+    public AdminService(IAdminRepository adminRepository, IAdminProducer adminProducer)
     {
         _adminRepository = adminRepository;
-        _kafkaMessageProducer = kafkaMessageProducer;
+        _adminProducer = adminProducer;
     }
 
     public async Task<long> CreateAdminAsync(AdminDto admin, CancellationToken cancellationToken)
@@ -32,15 +31,12 @@ public class AdminService : IAdminService
 
         long adminId = await _adminRepository.CreateAdminAsync(admin, cancellationToken);
 
-        var message = new AdminCreatedMessage()
+        var message = new AdminCreatedEvent()
         {
             AdminId = adminId,
             AccountId = admin.AccountId,
         };
-
-        var kafkaMessage = new KafkaProducerMessage<long, AdminCreatedMessage>(adminId, message);
-
-        await _kafkaMessageProducer.ProduceAsync(kafkaMessage, cancellationToken);
+        await _adminProducer.ProduceAsync(message, cancellationToken);
 
         transaction.Complete();
         transaction.Dispose();

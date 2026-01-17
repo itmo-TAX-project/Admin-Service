@@ -1,10 +1,11 @@
 ﻿using Application.Kafka.Consumers.MessageValues;
 using Application.Services.Interfaces;
 using Itmo.Dev.Platform.Kafka.Consumer;
+using Presentation.Kafka.Consumers.Keys;
 
-namespace Application.Kafka.Consumers.Handlers;
+namespace Presentation.Kafka.Consumers.Handlers;
 
-public class AccountDeletedHandler : IKafkaInboxHandler<long, AccountDeletedMessage>
+public class AccountDeletedHandler : IKafkaInboxHandler<AccountDeletedMessageKey, AccountDeletedMessage>
 {
     private readonly IAccountDeleteService _accountDeleteService;
 
@@ -14,10 +15,10 @@ public class AccountDeletedHandler : IKafkaInboxHandler<long, AccountDeletedMess
     }
 
     public async ValueTask HandleAsync(
-        IEnumerable<IKafkaInboxMessage<long, AccountDeletedMessage>> messages,
+        IEnumerable<IKafkaInboxMessage<AccountDeletedMessageKey, AccountDeletedMessage>> messages,
         CancellationToken cancellationToken)
     {
-        foreach (IKafkaInboxMessage<long, AccountDeletedMessage> message in messages)
+        foreach (IKafkaInboxMessage<AccountDeletedMessageKey, AccountDeletedMessage> message in messages)
         {
             await _accountDeleteService.AccountDeleteAsync(message.Value.AccountId, cancellationToken);
         }

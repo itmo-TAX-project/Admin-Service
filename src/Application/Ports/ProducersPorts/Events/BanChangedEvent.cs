@@ -1,8 +1,8 @@
 ﻿using Application.DTO.Enums;
 
-namespace Application.Kafka.Producers.MessageValues;
+namespace Application.Ports.ProducersPorts.Events;
 
-public class BanChangedMessage
+public class BanChangedEvent : IEventMessage
 {
     public BanStatus Status { get; set; }
 

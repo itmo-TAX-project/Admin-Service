@@ -2,7 +2,7 @@
 
 public class RefundRequestDto
 {
-    public long RefundRequestId { get; set; }
+    public long RideId { get; set; }
 
     public long CreatedByAdminId { get; set; }
 }

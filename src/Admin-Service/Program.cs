@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Presentation.Extensions;
-using Presentation.Grpc.Services;
+using Presentation.Grpc.Controllers;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +16,7 @@ builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection("Po
 
 builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 {
-    ["Platform:ServiceName"] = "Taxi-Service",
+    ["Platform:ServiceName"] = "Admin-Service",
     ["Platform:Observability:Tracing:IsEnabled"] = "false",
 });
 
@@ -25,10 +25,10 @@ builder.Services.AddPlatform();
 builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddApplication()
-    .AddPresentation();
+    .AddPresentation(builder.Configuration);
 
 WebApplication app = builder.Build();
 
-app.MapGrpcService<GrpcAdminService>();
+app.MapGrpcService<GrpcAdminController>();
 
 app.Run();

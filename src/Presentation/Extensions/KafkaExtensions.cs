@@ -1,16 +1,16 @@
-﻿using Application.Kafka.Consumers.Handlers;
-using Application.Kafka.Consumers.MessageValues;
-using Application.Kafka.Producers.MessageValues;
-using Application.Kafka.Serialiser;
-using Itmo.Dev.Platform.Common.Extensions;
+﻿using Application.Kafka.Consumers.MessageValues;
+using Application.Ports.ProducersPorts;
 using Itmo.Dev.Platform.Kafka.Configuration;
 using Itmo.Dev.Platform.Kafka.Extensions;
-using Itmo.Dev.Platform.MessagePersistence;
-using Itmo.Dev.Platform.MessagePersistence.Postgres.Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Presentation.Kafka.Consumers.Handlers;
+using Presentation.Kafka.Consumers.Keys;
+using Presentation.Kafka.Producers;
+using Presentation.Kafka.Producers.Keys;
+using Presentation.Kafka.Producers.Values;
 
-namespace Infrastructure.Extensions;
+namespace Presentation.Extensions;
 
 public static class KafkaExtensions
 {
@@ -28,19 +28,7 @@ public static class KafkaExtensions
 
             .AddAccountDeletedConsumer(configuration)
             .AddAdminCreateConsumer(configuration));
-
-        return services;
-    }
-
-    public static IServiceCollection AddMessagePersistence(this IServiceCollection services)
-    {
-        services.AddUtcDateTimeProvider();
-        services.AddSingleton(new Newtonsoft.Json.JsonSerializerSettings());
-
-        services.AddPlatformMessagePersistence(builder => builder
-            .WithDefaultPublisherOptions("MessagePersistence:Publisher:Default")
-            .UsePostgresPersistence(
-                configurator => configurator.ConfigureOptions("MessagePersistence")));
+        services.AddScoped<IAdminProducer, AdminProducer>();
 
         return services;
     }
@@ -50,10 +38,10 @@ public static class KafkaExtensions
         IConfiguration configuration)
     {
         return builder.AddProducer(p => p
-            .WithKey<long>()
+            .WithKey<AdminCreatedMessageKey>()
             .WithValue<AdminCreatedMessage>()
             .WithConfiguration(configuration.GetSection("Kafka:Producers:AdminCreatedMessage"))
-            .SerializeKeyWith<LongSerializerDeserializer>()
+            .SerializeKeyWithNewtonsoft()
             .SerializeValueWithNewtonsoft()
             .WithOutbox());
     }
@@ -63,10 +51,10 @@ public static class KafkaExtensions
         IConfiguration configuration)
     {
         return builder.AddProducer(p => p
-            .WithKey<long>()
+            .WithKey<BanChangedMessageKey>()
             .WithValue<BanChangedMessage>()
             .WithConfiguration(configuration.GetSection("Kafka:Producers:BanChangedMessage"))
-            .SerializeKeyWith<LongSerializerDeserializer>()
+            .SerializeKeyWithNewtonsoft()
             .SerializeValueWithNewtonsoft()
             .WithOutbox());
     }
@@ -76,10 +64,10 @@ public static class KafkaExtensions
         IConfiguration configuration)
     {
         return builder.AddProducer(p => p
-            .WithKey<long>()
-            .WithValue<RefundStatusChangedMessage>()
+            .WithKey<MakeRefundKeyMessage>()
+            .WithValue<MakeRefundMessage>()
             .WithConfiguration(configuration.GetSection("Kafka:Producers:RefundStatusChangedMessage"))
-            .SerializeKeyWith<LongSerializerDeserializer>()
+            .SerializeKeyWithNewtonsoft()
             .SerializeValueWithNewtonsoft()
             .WithOutbox());
     }
@@ -89,10 +77,10 @@ public static class KafkaExtensions
         IConfiguration configuration)
     {
         return builder.AddConsumer(c => c
-            .WithKey<long>()
+            .WithKey<AccountDeletedMessageKey>()
             .WithValue<AccountDeletedMessage>()
             .WithConfiguration(configuration.GetSection("Kafka:Consumers:AccountDeletedMessage"))
-            .DeserializeKeyWith<LongSerializerDeserializer>()
+            .DeserializeKeyWithNewtonsoft()
             .DeserializeValueWithNewtonsoft()
             .HandleInboxWith<AccountDeletedHandler>());
     }
@@ -102,10 +90,10 @@ public static class KafkaExtensions
         IConfiguration configuration)
     {
         return builder.AddConsumer(c => c
-            .WithKey<long>()
+            .WithKey<AdminCreateMessageKey>()
             .WithValue<AdminCreateMessage>()
             .WithConfiguration(configuration.GetSection("Kafka:Consumers:AdminCreateMessage"))
-            .DeserializeKeyWith<LongSerializerDeserializer>()
+            .DeserializeKeyWithNewtonsoft()
             .DeserializeValueWithNewtonsoft()
             .HandleInboxWith<AdminCreateHandler>());
     }

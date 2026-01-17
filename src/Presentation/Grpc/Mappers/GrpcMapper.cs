@@ -23,21 +23,12 @@ public static class GrpcMapper
         };
     }
 
-    public static RefundRequestDto ToDto(this ApproveRefundRequest approveRefundRequest)
+    public static RefundRequestDto ToDto(this MakeRefundRequest approveRefundRequest)
     {
         return new RefundRequestDto
         {
-            RefundRequestId = approveRefundRequest.RefundRequestId,
+            RideId = approveRefundRequest.RideId,
             CreatedByAdminId = approveRefundRequest.CreatedByAdminId,
-        };
-    }
-
-    public static RefundRequestDto ToDto(this RejectRefundRequest rejectRefundRequest)
-    {
-        return new RefundRequestDto
-        {
-            RefundRequestId = rejectRefundRequest.RefundRequestId,
-            CreatedByAdminId = rejectRefundRequest.CreatedByAdminId,
         };
     }
 }

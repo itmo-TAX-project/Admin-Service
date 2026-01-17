@@ -1,10 +1,8 @@
 ﻿using Application.DTO;
-using Application.DTO.Enums;
-using Application.Kafka.Producers.MessageValues;
+using Application.Ports.ProducersPorts;
+using Application.Ports.ProducersPorts.Events;
 using Application.Repositories;
 using Application.Services.Interfaces;
-using Itmo.Dev.Platform.Kafka.Extensions;
-using Itmo.Dev.Platform.Kafka.Producer;
 using System.Transactions;
 
 namespace Application.Services;
@@ -12,55 +10,25 @@ namespace Application.Services;
 public class RefundService : IRefundService
 {
     private readonly IAdminRepository _adminRepository;
-    private readonly IKafkaMessageProducer<long, RefundStatusChangedMessage> _kafkaMessageProducer;
+    private readonly IAdminProducer _kafkaMessageProducer;
 
-    public RefundService(
-        IAdminRepository adminRepository,
-        IKafkaMessageProducer<long, RefundStatusChangedMessage> kafkaMessageProducer)
+    public RefundService(IAdminRepository adminRepository, IAdminProducer kafkaMessageProducer)
     {
         _adminRepository = adminRepository;
         _kafkaMessageProducer = kafkaMessageProducer;
     }
 
-    public async Task ApproveRefundAsync(RefundRequestDto refund, CancellationToken cancellationToken)
+    public async Task MakeRefundAsync(RefundRequestDto refund, CancellationToken cancellationToken)
     {
-        TransactionScope transaction = CreateTransactionScope();
+        using TransactionScope transaction = CreateTransactionScope();
 
         await ValidateAdminAsync(refund.CreatedByAdminId, cancellationToken);
 
         await _kafkaMessageProducer.ProduceAsync(
-            CreateRefundKafkaMessage(refund.RefundRequestId, refund.CreatedByAdminId, RefundRequestStatus.Approved),
+            new MakeRefundEvent { RideId = refund.RideId },
             cancellationToken);
 
         transaction.Complete();
-    }
-
-    public async Task RejectRefundAsync(RefundRequestDto refund, CancellationToken cancellationToken)
-    {
-        TransactionScope transaction = CreateTransactionScope();
-
-        await ValidateAdminAsync(refund.CreatedByAdminId, cancellationToken);
-
-        await _kafkaMessageProducer.ProduceAsync(
-            CreateRefundKafkaMessage(refund.RefundRequestId, refund.CreatedByAdminId, RefundRequestStatus.Rejected),
-            cancellationToken);
-
-        transaction.Complete();
-    }
-
-    private static KafkaProducerMessage<long, RefundStatusChangedMessage> CreateRefundKafkaMessage(
-        long refundRequestId,
-        long adminId,
-        RefundRequestStatus refundRequestStatus)
-    {
-        var message = new RefundStatusChangedMessage
-        {
-            RequestId = refundRequestId,
-            RefundRequestStatus = refundRequestStatus,
-            AdminId = adminId,
-        };
-
-        return new KafkaProducerMessage<long, RefundStatusChangedMessage>(refundRequestId, message);
     }
 
     private static TransactionScope CreateTransactionScope()

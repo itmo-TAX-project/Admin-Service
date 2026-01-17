@@ -1,4 +1,4 @@
-﻿namespace Application.Kafka.Producers.MessageValues;
+﻿namespace Presentation.Kafka.Producers.Values;
 
 public class AdminCreatedMessage
 {

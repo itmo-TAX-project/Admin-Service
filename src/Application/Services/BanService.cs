@@ -1,10 +1,9 @@
 ﻿using Application.DTO;
 using Application.DTO.Enums;
-using Application.Kafka.Producers.MessageValues;
+using Application.Ports.ProducersPorts;
+using Application.Ports.ProducersPorts.Events;
 using Application.Repositories;
 using Application.Services.Interfaces;
-using Itmo.Dev.Platform.Kafka.Extensions;
-using Itmo.Dev.Platform.Kafka.Producer;
 using System.Transactions;
 
 namespace Application.Services;
@@ -12,14 +11,12 @@ namespace Application.Services;
 public class BanService : IBanService
 {
     private readonly IAdminRepository _adminRepository;
-    private readonly IKafkaMessageProducer<long, BanChangedMessage> _kafkaMessageProducer;
+    private readonly IAdminProducer _adminProducer;
 
-    public BanService(
-        IAdminRepository adminRepository,
-        IKafkaMessageProducer<long, BanChangedMessage> kafkaMessageProducer)
+    public BanService(IAdminRepository adminRepository, IAdminProducer adminProducer)
     {
         _adminRepository = adminRepository;
-        _kafkaMessageProducer = kafkaMessageProducer;
+        _adminProducer = adminProducer;
     }
 
     public async Task BanAccountAsync(BanDto ban, CancellationToken cancellationToken)
@@ -28,8 +25,13 @@ public class BanService : IBanService
 
         await ValidateAdminAsync(ban.CreatedByAdminId, cancellationToken);
 
-        await _kafkaMessageProducer.ProduceAsync(
-            CreateBanChangeKafkaMessage(BanStatus.Ban, ban.CreatedByAdminId, ban.AccountId),
+        await _adminProducer.ProduceAsync(
+            new BanChangedEvent
+            {
+                Status = BanStatus.Ban,
+                CreatedByAdminId = ban.CreatedByAdminId,
+                SubjectAccountId = ban.AccountId,
+            },
             cancellationToken);
 
         transaction.Complete();
@@ -41,26 +43,16 @@ public class BanService : IBanService
 
         await ValidateAdminAsync(ban.CreatedByAdminId, cancellationToken);
 
-        await _kafkaMessageProducer.ProduceAsync(
-            CreateBanChangeKafkaMessage(BanStatus.Unban, ban.CreatedByAdminId, ban.AccountId),
+        await _adminProducer.ProduceAsync(
+            new BanChangedEvent
+            {
+                Status = BanStatus.Unban,
+                CreatedByAdminId = ban.CreatedByAdminId,
+                SubjectAccountId = ban.AccountId,
+            },
             cancellationToken);
 
         transaction.Complete();
-    }
-
-    private static KafkaProducerMessage<long, BanChangedMessage> CreateBanChangeKafkaMessage(
-        BanStatus banStatus,
-        long adminId,
-        long subjectId)
-    {
-        var message = new BanChangedMessage
-        {
-            Status = banStatus,
-            CreatedByAdminId = adminId,
-            SubjectAccountId = subjectId,
-        };
-
-        return new KafkaProducerMessage<long, BanChangedMessage>(subjectId, message);
     }
 
     private static TransactionScope CreateTransactionScope()
